@@ -2,6 +2,9 @@
 
 A userscript that pulls [appsample.com](https://genshin-impact-map.appsample.com)'s community comments into the official [HoYoLab Genshin Impact map](https://act.hoyolab.com/ys/app/interactive-map/). Click any marker and the popup grows a `Community notes (N) ↗` heading with the community thread underneath.
 
+![Demo 1](docs/images/demo-1.gif)
+![Demo 2](docs/images/demo-2.gif)
+
 ## Install
 
 1. Install [Tampermonkey](https://www.tampermonkey.net/) (Chrome / Edge / Firefox / Safari) or [Violentmonkey](https://violentmonkey.github.io/).
@@ -57,6 +60,14 @@ See [AGENTS.md](AGENTS.md) for the architecture, matching algorithm, and convent
 ## Contributing
 
 Commits follow [Conventional Commits](https://www.conventionalcommits.org/) — enforced by `commitlint` in CI. Releases are automated via [release-please](https://github.com/googleapis/release-please) (version bumps, changelog, GitHub Release with the userscript attached as an asset).
+
+## Disclaimer
+
+This userscript surfaces third-party content originating from [appsample.com](https://genshin-impact-map.appsample.com) inside the HoYoLab interactive map. I am not affiliated with appsample.com, do not own it, and have no control over the comments, images, or any other content shown by the overlay. I make no guarantees about that content's accuracy, safety, or appropriateness.
+
+The script itself does not collect, store, or transmit any personal data. It runs entirely in your browser. It does **not** open or render the appsample.com website at any point — it only fetches the public marker dataset and comment/image content from appsample's read-only CDN/API endpoints used by their map app. By using this userscript you are making requests to those endpoints, so appsample's own [privacy policy](https://genshin-impact-map.appsample.com/privacy-policy) may apply to some degree to those requests (e.g., server logs on their side). I am not responsible for any data collected by appsample as a result of this script accessing their endpoints — please review their policy if that matters to you.
+
+This project is not affiliated with, endorsed by, or sponsored by HoYoverse / miHoYo or appsample.com. "Genshin Impact" is a trademark of HoYoverse.
 
 ## License
 
