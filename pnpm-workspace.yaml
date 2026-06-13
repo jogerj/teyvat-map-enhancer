@@ -1,0 +1,13 @@
+# pnpm 11+ requires explicit opt-in for transitive packages that run install
+# scripts. We approve only what we need:
+#
+#   - simple-git-hooks: its postinstall installs the git hook from
+#     package.json's "simple-git-hooks" config. We also run it ourselves via
+#     the "prepare" script, but allowing the install script means contributors
+#     who clone and run `pnpm install` get the hook in one step.
+#   - esbuild: a transitive dep of vitest. Its postinstall downloads a native
+#     binary, but Node 24's built-in bundler is enough for our tests so we
+#     skip it (set to false). All 31 tests pass either way.
+allowBuilds:
+  simple-git-hooks: true
+  esbuild: false

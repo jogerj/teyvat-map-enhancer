@@ -55,6 +55,8 @@ Each lib module is unit-tested with vitest. The bundler (`scripts/bundle-userscr
 
 **Always run `pnpm run build:userscript` after editing the template or any bundled lib module.** Otherwise the committed artifact drifts and CI fails.
 
+A `pre-commit` hook installed by [simple-git-hooks](https://github.com/toplenboren/simple-git-hooks) (configured in `package.json` and installed automatically when you run `pnpm install`) re-runs `build:userscript` and `git add`s the result before each commit, so the artifact stays in sync without thinking about it. Skip it for a one-off commit with `SKIP_SIMPLE_GIT_HOOKS=1 git commit ...`.
+
 ## Algorithm overview
 
 HoYoLab's map and appsample's map cover the same Teyvat geography but use unrelated id spaces and different coordinate systems. The id-translation table is built by spatially aligning markers across the two systems.

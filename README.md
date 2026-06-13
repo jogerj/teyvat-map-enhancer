@@ -51,7 +51,7 @@ The shipped userscript is a **generated artifact**. Edit `userscript/template.us
 pnpm run build:userscript   # regenerate userscript/teyvat-map-enhancer.user.js
 ```
 
-CI verifies the artifact stays in sync (`git diff --exit-code` after rebuild).
+A `pre-commit` git hook (installed automatically by `pnpm install` via [simple-git-hooks](https://github.com/toplenboren/simple-git-hooks)) re-runs the bundler and stages the artifact before each commit, so you don't have to remember. CI also verifies the artifact stays in sync (`git diff --exit-code` after rebuild).
 
 ### Other commands
 
