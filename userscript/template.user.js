@@ -611,7 +611,7 @@
       return;
     }
     const origOnAdd = L.Popup.prototype.onAdd;
-    L.Popup.prototype.onAdd = function (map) {
+    L.Popup.prototype.onAdd = function () {
       const result = origOnAdd.apply(this, arguments);
       try {
         const pointId = this._source?.pointId;

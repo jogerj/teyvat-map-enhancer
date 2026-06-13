@@ -14,7 +14,8 @@ export async function fetchAppsampleMarkers() {
       payload = await fetchJson(BACKUP);
     } catch (backupErr) {
       throw new Error(
-        `Appsample fetch failed: both primary (${primaryErr.message}) and backup (${backupErr.message}) failed`
+        `Appsample fetch failed: both primary (${primaryErr.message}) and backup (${backupErr.message}) failed`,
+        { cause: backupErr }
       );
     }
   }

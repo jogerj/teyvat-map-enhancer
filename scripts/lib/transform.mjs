@@ -7,12 +7,12 @@ export function fitAffine(pairs) {
   if (pairs.length < 3) throw new Error('fitAffine: need at least 3 pairs');
   // Solve [x y 1] · [a b tx]^T = lng    (and similarly for lat → c d ty)
   // via normal equations (A^T A)·p = A^T b
+  const s_1 = pairs.length;
   let s_xx = 0,
     s_xy = 0,
     s_x = 0,
     s_yy = 0,
-    s_y = 0,
-    s_1 = pairs.length;
+    s_y = 0;
   let s_xlng = 0,
     s_ylng = 0,
     s_lng = 0;

@@ -215,7 +215,7 @@ async function main() {
       }
     }
 
-    let { matches, unmatched } =
+    const { matches, unmatched } =
       subTransforms.size > 0
         ? matchMarkersWithSubTransforms({
             globalTransform: transform,
@@ -778,7 +778,6 @@ function dumpUnmatched(
   const nameOf = (id) => labelNames.get(id)?.name ?? `(id ${id})`;
   const groupOf = (id) => labelNames.get(id)?.parent ?? '?';
   const appsById = new Map(appsampleMarkers.map((m) => [m.id, m]));
-  const hoyoById = new Map(hoyoPoints.map((p) => [p.id, p]));
   const reverseMatches = new Map(); // hoyoId -> matched appsample id
   for (const [hid, [aid]] of Object.entries(matches)) reverseMatches.set(Number(hid), aid);
 
