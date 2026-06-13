@@ -29,10 +29,11 @@ A Tampermonkey/Violentmonkey userscript that injects appsample.com community com
 │   │                                modules are bundled in.
 │   └── teyvat-map-enhancer.user.js GENERATED — do not edit by hand.
 ├── tests/                         Vitest tests for every lib module.
-├── .github/workflows/             CI: commitlint, prettier, tests + bundle
-│                                    verify, release-please.
+├── .github/workflows/             CI: lint + format + commitlint (one job),
+│                                    tests + bundle verify, release-please.
 ├── data/                          Gitignored. `pnpm run build` writes the
 │                                    Node-side match table here for diffing.
+├── eslint.config.mjs              Flat config. Correctness rules only; Prettier owns format.
 ├── .prettierrc.json               printWidth 100, single quotes, es5 commas.
 ├── .node-version                  24 — picked up by nvm/fnm/asdf/volta.
 └── commitlint.config.js           Conventional Commits, plus `tune` allowlisted.
@@ -143,8 +144,12 @@ pnpm run format:check         # prettier --check .
 
 ## CI checklist
 
-A PR has to be green on all three jobs in `.github/workflows/ci.yml`:
+A PR has to be green on both jobs in `.github/workflows/ci.yml`:
 
-1. **commitlint** — every commit on the PR follows the convention.
-2. **format** — `pnpm run format:check` passes.
-3. **test** — `pnpm test` passes, the userscript bundle is up to date.
+1. **checks** — one job running, in order: commitlint (every commit follows the
+   convention), `pnpm run format:check` (Prettier), and `pnpm run lint` (ESLint).
+2. **test** — `pnpm test` passes, the userscript bundle is up to date.
+
+The fast checks share a single runner/install to keep CI minutes down, and the
+workflow runs on PRs + pushes to `main` only (not bare `push`, which would
+double-fire on PR branches).

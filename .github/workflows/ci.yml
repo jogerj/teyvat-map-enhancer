@@ -1,10 +1,23 @@
 name: CI
 
-on: [push, pull_request]
+# Run on PRs and on direct pushes to main. Triggering on bare `push` as well
+# would double-fire on PR branches (push + pull_request), doubling CI minutes.
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+# Cancel superseded runs on the same ref so rapid pushes don't stack up runners.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
 
 jobs:
-  commitlint:
-    name: Commit lint
+  # Fast checks share one runner + one install instead of paying the
+  # checkout/pnpm/node/install tax once per check (GitHub bills each job
+  # rounded up to the nearest minute).
+  checks:
+    name: Lint + format + commitlint
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -12,7 +25,7 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v6
         with:
-          fetch-depth: 0
+          fetch-depth: 0 # commitlint needs history to validate the PR range
       - name: Set up pnpm
         uses: pnpm/action-setup@v6
       - name: Set up Node.js
@@ -22,53 +35,21 @@ jobs:
           cache: pnpm
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
-      - name: Validate last commit (push)
+      - name: Commitlint (last commit on push)
         if: github.event_name == 'push'
         run: pnpm exec commitlint --last --verbose
-      - name: Validate PR commits
+      - name: Commitlint (PR range)
         if: github.event_name == 'pull_request'
         run: pnpm exec commitlint --from ${{ github.event.pull_request.base.sha }} --to ${{ github.event.pull_request.head.sha }} --verbose
-
-  format:
-    name: Prettier check
-    runs-on: ubuntu-latest
-    steps:
-      - name: Checkout
-        uses: actions/checkout@v6
-      - name: Set up pnpm
-        uses: pnpm/action-setup@v6
-      - name: Set up Node.js
-        uses: actions/setup-node@v6
-        with:
-          node-version-file: .node-version
-          cache: pnpm
-      - name: Install dependencies
-        run: pnpm install --frozen-lockfile
       - name: Prettier check
         run: pnpm run format:check
-
-  lint:
-    name: ESLint
-    runs-on: ubuntu-latest
-    steps:
-      - name: Checkout
-        uses: actions/checkout@v6
-      - name: Set up pnpm
-        uses: pnpm/action-setup@v6
-      - name: Set up Node.js
-        uses: actions/setup-node@v6
-        with:
-          node-version-file: .node-version
-          cache: pnpm
-      - name: Install dependencies
-        run: pnpm install --frozen-lockfile
       - name: ESLint
         run: pnpm run lint
 
   test:
     name: Tests + bundle verify
     runs-on: ubuntu-latest
-    needs: [commitlint, format, lint]
+    needs: [checks]
     steps:
       - name: Checkout
         uses: actions/checkout@v6
