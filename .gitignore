@@ -1,6 +1,6 @@
 # Local research notes and bundle dumps used for reverse-engineering.
-# Contents are large, easily re-fetched, and not part of the shipped artifact.
 research/
+data/
 
 # Editor / OS noise
 .vscode/

@@ -1,6 +1,6 @@
 # AGENTS.md
 
-Notes for humans and AI coding agents working in this repo. Read [README.md](README.md) first for the install / user-facing view.
+Notes for humans and AI coding agents working in this repo. With the working directory at the root of this repo, read [README.md](README.md) first for the install / user-facing view.
 
 ## What this project is
 
