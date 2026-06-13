@@ -50,12 +50,16 @@ const APPSAMPLE_TO_HOYO_ALIASES = {
 // "empty map" with no real geographic anchor — points placed in these zones can't align
 // to anything on hoyo. Filter them out at input. Each region may also restrict to
 // specific appsample `level` values (e.g., a level=6 pocket but the surface is fine).
+// Bounding-box blacklists for appsample regions where markers can't be aligned
+// to any geographic anchor. The Mondstadt/Musk Reef pocket sits in the strip
+// of water between Mondstadt's eastern shore and Musk Reef itself — appsample
+// has ~40 markers there, hoyo has none, so they can never match. Bounds were
+// derived from hoyo point 2123 (1590.5, -300.5) ±200 px projected to apps.
 const APPSAMPLE_BLACKLIST_REGIONS = {
   2: [
     {
-      note: 'Level=6 chest pocket in north-central appsample — empty space, markers can never align',
-      bounds: { lngMin: 0.39, lngMax: 0.69, latMin: 0.1, latMax: 0.26 },
-      levels: [6],
+      note: 'Mondstadt / Musk Reef empty pocket — unalignable markers in the open water strip',
+      bounds: { lngMin: 0.6421, lngMax: 0.6764, latMin: 0.2081, latMax: 0.2424 },
     },
   ],
 };

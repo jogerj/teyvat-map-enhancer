@@ -70,12 +70,16 @@
     o8: [8, 9, 212, 411, 509, 577, 703],
   };
 
+  // Bounding-box blacklists for appsample regions where markers can't be aligned
+  // to any geographic anchor. The Mondstadt/Musk Reef pocket sits in the strip
+  // of water between Mondstadt's eastern shore and Musk Reef itself — appsample
+  // has ~40 markers there, hoyo has none, so they can never match. Bounds were
+  // derived from hoyo point 2123 (1590.5, -300.5) ±200 px projected to apps.
   const APPSAMPLE_BLACKLIST_REGIONS = {
     2: [
       {
-        note: 'Level=6 chest pocket in north-central appsample',
-        bounds: { lngMin: 0.39, lngMax: 0.69, latMin: 0.1, latMax: 0.26 },
-        levels: [6],
+        note: 'Mondstadt / Musk Reef empty pocket',
+        bounds: { lngMin: 0.6421, lngMax: 0.6764, latMin: 0.2081, latMax: 0.2424 },
       },
     ],
   };
