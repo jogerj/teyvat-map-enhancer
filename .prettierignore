@@ -1,0 +1,16 @@
+# Dependencies
+node_modules/
+
+# Generated artifacts
+data/match-table.json
+data/match-table-stats.md
+CHANGELOG.md
+
+# Machine-managed
+package-lock.json
+.release-please-manifest.json
+
+# Vendored / minified source dumps used for research only
+research/bundles/
+research/markers_all.v5.json
+research/sample_comments.json

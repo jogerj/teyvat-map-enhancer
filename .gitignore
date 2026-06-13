@@ -1,0 +1,18 @@
+# Local research notes and bundle dumps used for reverse-engineering.
+# Contents are large, easily re-fetched, and not part of the shipped artifact.
+research/
+
+# Editor / OS noise
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+
+# Node
+node_modules/
+*.log
+.env
+.env.local
+dist/
+build/
+coverage/
