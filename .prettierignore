@@ -7,7 +7,7 @@ data/match-table-stats.md
 CHANGELOG.md
 
 # Machine-managed
-package-lock.json
+pnpm-lock.yaml
 .release-please-manifest.json
 
 # Vendored / minified source dumps used for research only
