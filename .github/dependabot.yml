@@ -1,0 +1,30 @@
+# Dependabot keeps dependencies current. Commit-message prefixes are set to
+# Conventional Commit types so the PRs pass the commitlint CI gate, and updates
+# are grouped into single PRs to keep CI minutes down.
+version: 2
+updates:
+  # GitHub Actions. Dependabot bumps the pinned commit SHA *and* the trailing
+  # `# vX.Y.Z` comment together, so SHA-pinning stays maintainable.
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    commit-message:
+      prefix: ci
+      include: scope
+    groups:
+      actions:
+        patterns: ['*']
+
+  # JavaScript dependencies (pnpm lockfile is supported by the npm ecosystem).
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: weekly
+    commit-message:
+      prefix: build
+      prefix-development: chore
+      include: scope
+    groups:
+      dependencies:
+        patterns: ['*']
