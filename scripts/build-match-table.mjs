@@ -161,8 +161,12 @@ async function main() {
         : allForMid;
     if (droppedNoComments > 0 || droppedBlacklist > 0) {
       const parts = [];
-      if (droppedNoComments) parts.push(`${droppedNoComments} from no-comment categories`);
-      if (droppedBlacklist) parts.push(`${droppedBlacklist} from blacklisted regions`);
+      if (droppedNoComments) {
+        parts.push(`${droppedNoComments} from no-comment categories`);
+      }
+      if (droppedBlacklist) {
+        parts.push(`${droppedBlacklist} from blacklisted regions`);
+      }
       console.log(`  Appsample markers: ${apps.length} (filtered out ${parts.join(', ')})`);
     } else {
       console.log(`  Appsample markers: ${apps.length}`);
@@ -334,20 +338,27 @@ function pairAndFit(hoyoAnchors, appsAnchors) {
     for (const h of hoyoN) {
       let pick = null;
       for (const a of appsN) {
-        if (taken.has(a.p.id)) continue;
+        if (taken.has(a.p.id)) {
+          continue;
+        }
         const d = Math.hypot(h.nx - a.nx, h.ny - a.ny);
-        if (!pick || d < pick.d) pick = { a, d };
+        if (!pick || d < pick.d) {
+          pick = { a, d };
+        }
       }
       if (pick) {
         taken.add(pick.a.p.id);
         pairs.push({ x: h.p.x_pos, y: h.p.y_pos, lng: pick.a.p.lng, lat: pick.a.p.lat });
       }
     }
-    if (pairs.length < 3) continue;
+    if (pairs.length < 3) {
+      continue;
+    }
     const transform = fitAffine(pairs);
     const r = residuals(transform, pairs);
-    if (!best || r.median < best.residual.median)
+    if (!best || r.median < best.residual.median) {
       best = { transform, residual: r, pairs: pairs.length, yFlip };
+    }
   }
   return best;
 }
@@ -374,22 +385,34 @@ function findSingletonAnchors(hoyoPoints, appsampleMarkers) {
   const hoyoBuckets = new Map();
   for (const p of hoyoPoints) {
     const arr = hoyoBuckets.get(p.label_id);
-    if (arr) arr.push(p);
-    else hoyoBuckets.set(p.label_id, [p]);
+    if (arr) {
+      arr.push(p);
+    } else {
+      hoyoBuckets.set(p.label_id, [p]);
+    }
   }
   const appsBuckets = new Map();
   for (const m of appsampleMarkers) {
     const id = typeNumber(m.type);
-    if (id === null) continue;
+    if (id === null) {
+      continue;
+    }
     const arr = appsBuckets.get(id);
-    if (arr) arr.push(m);
-    else appsBuckets.set(id, [m]);
+    if (arr) {
+      arr.push(m);
+    } else {
+      appsBuckets.set(id, [m]);
+    }
   }
   const singletons = [];
   for (const [labelId, hoyoArr] of hoyoBuckets) {
-    if (hoyoArr.length !== 1) continue;
+    if (hoyoArr.length !== 1) {
+      continue;
+    }
     const appsArr = appsBuckets.get(labelId);
-    if (!appsArr || appsArr.length !== 1) continue;
+    if (!appsArr || appsArr.length !== 1) {
+      continue;
+    }
     singletons.push({ labelId, h: hoyoArr[0], a: appsArr[0] });
   }
   return singletons;
@@ -400,8 +423,9 @@ function deriveTransformFromSingletons(hoyoPoints, appsampleMarkers, labelNames)
   console.log(
     `  found ${candidates.length} singleton categories (label_id with exactly 1 marker on both sides)`
   );
-  if (candidates.length < 3)
+  if (candidates.length < 3) {
     throw new Error(`only ${candidates.length} singleton anchors — need ≥3 for affine`);
+  }
 
   const pairs = candidates.map((c) => ({
     x: c.h.x_pos,
@@ -416,7 +440,9 @@ function deriveTransformFromSingletons(hoyoPoints, appsampleMarkers, labelNames)
   let best = { transform: null, inliers: [], inlierIds: new Set() };
   for (let iter = 0; iter < RANSAC_ITERATIONS; iter++) {
     const sample = pickRandomThree(pairs);
-    if (areCollinear(sample)) continue;
+    if (areCollinear(sample)) {
+      continue;
+    }
     let candidate;
     try {
       candidate = fitAffine(sample);
@@ -434,7 +460,9 @@ function deriveTransformFromSingletons(hoyoPoints, appsampleMarkers, labelNames)
   console.log(
     `  RANSAC: best subset has ${best.inliers.length}/${pairs.length} inliers (tol=${INLIER_TOL_LNGLAT.toExponential()})`
   );
-  if (best.inliers.length < 3) throw new Error(`RANSAC found no consensus transform`);
+  if (best.inliers.length < 3) {
+    throw new Error(`RANSAC found no consensus transform`);
+  }
 
   // Refit using all inliers via least-squares.
   const transform = fitAffine(best.inliers);
@@ -490,20 +518,24 @@ function deriveTransformFromSingletons(hoyoPoints, appsampleMarkers, labelNames)
  * a stale id should fail the build, not silently degrade the fit.
  */
 function resolveManualSubAnchors(config, hoyoPoints, appsampleMarkers) {
-  if (!config || !config.length) return [];
+  if (!config || !config.length) {
+    return [];
+  }
   const hoyoById = new Map(hoyoPoints.map((p) => [p.id, p]));
   const appsById = new Map(appsampleMarkers.map((m) => [m.id, m]));
   return config.map((cfg) => {
     const h = hoyoById.get(cfg.hoyoId);
     const a = appsById.get(cfg.appsampleId);
-    if (!h)
+    if (!h) {
       throw new Error(
         `manual sub-anchor "${cfg.note ?? ''}": hoyo id ${cfg.hoyoId} not found in this map`
       );
-    if (!a)
+    }
+    if (!a) {
       throw new Error(
         `manual sub-anchor "${cfg.note ?? ''}": appsample id ${cfg.appsampleId} not found in this map`
       );
+    }
     console.log(
       `    manual sub-anchor: ${cfg.note ?? ''}  hoyo id=${h.id} label=${h.label_id} area=${h.area_id} (${h.x_pos.toFixed(0)}, ${h.y_pos.toFixed(0)})  ↔  appsample id=${a.id} type=${a.type} (${a.lng.toFixed(4)}, ${a.lat.toFixed(4)})`
     );
@@ -528,10 +560,15 @@ function resolveManualSubAnchors(config, hoyoPoints, appsampleMarkers) {
 function fitSubTransforms(rejected, labelNames) {
   const byArea = new Map();
   for (const p of rejected) {
-    if (p._areaId == null) continue;
+    if (p._areaId == null) {
+      continue;
+    }
     const arr = byArea.get(p._areaId);
-    if (arr) arr.push(p);
-    else byArea.set(p._areaId, [p]);
+    if (arr) {
+      arr.push(p);
+    } else {
+      byArea.set(p._areaId, [p]);
+    }
   }
   const subTransforms = new Map();
   for (const [area, pairs] of [...byArea].sort((a, b) => a[0] - b[0])) {
@@ -569,9 +606,13 @@ function pickRandomThree(pairs) {
   const n = pairs.length;
   const i = Math.floor(Math.random() * n);
   let j = Math.floor(Math.random() * n);
-  while (j === i) j = Math.floor(Math.random() * n);
+  while (j === i) {
+    j = Math.floor(Math.random() * n);
+  }
   let k = Math.floor(Math.random() * n);
-  while (k === i || k === j) k = Math.floor(Math.random() * n);
+  while (k === i || k === j) {
+    k = Math.floor(Math.random() * n);
+  }
   return [pairs[i], pairs[j], pairs[k]];
 }
 
@@ -596,7 +637,9 @@ function logTransformQuality(transform, hoyoPoints, appsampleMarkers, labelId) {
     let best = Infinity;
     for (const h of hoyoBucket) {
       const d = Math.hypot(h.x_pos - proj.lng, h.y_pos - proj.lat);
-      if (d < best) best = d;
+      if (d < best) {
+        best = d;
+      }
     }
     return best;
   });
@@ -616,7 +659,9 @@ function logTransformQuality(transform, hoyoPoints, appsampleMarkers, labelId) {
  */
 function candidateLabelIds(type) {
   const alias = APPSAMPLE_TO_HOYO_ALIASES[type];
-  if (alias) return alias;
+  if (alias) {
+    return alias;
+  }
   const n = typeNumber(type);
   return n === null ? [] : [n];
 }
@@ -630,27 +675,36 @@ function candidateLabelIds(type) {
  */
 function appsampleSupportsComments(marker, labelTree) {
   const labelIds = candidateLabelIds(marker.type);
-  if (labelIds.length === 0) return true;
+  if (labelIds.length === 0) {
+    return true;
+  }
   for (const labelId of labelIds) {
     const entry = labelTree?.get(labelId);
-    if (entry && NO_COMMENT_GROUP_IDS.has(entry.groupId)) return false;
+    if (entry && NO_COMMENT_GROUP_IDS.has(entry.groupId)) {
+      return false;
+    }
   }
   return true;
 }
 
 /** True if a marker falls inside any blacklisted bounding box (with optional level filter). */
 function isBlacklisted(marker, regions) {
-  if (!regions || !regions.length) return false;
+  if (!regions || !regions.length) {
+    return false;
+  }
   for (const r of regions) {
-    if (r.levels && !r.levels.includes(marker.level ?? 0)) continue;
+    if (r.levels && !r.levels.includes(marker.level ?? 0)) {
+      continue;
+    }
     const b = r.bounds;
     if (
       marker.lng >= b.lngMin &&
       marker.lng <= b.lngMax &&
       marker.lat >= b.latMin &&
       marker.lat <= b.latMax
-    )
+    ) {
       return true;
+    }
   }
   return false;
 }
@@ -666,12 +720,18 @@ function matchMarkersWithSubTransforms({
   const byAreaLabel = new Map();
   for (const p of hoyoPoints) {
     const a1 = byLabel.get(p.label_id);
-    if (a1) a1.push(p);
-    else byLabel.set(p.label_id, [p]);
+    if (a1) {
+      a1.push(p);
+    } else {
+      byLabel.set(p.label_id, [p]);
+    }
     const k = `${p.area_id}|${p.label_id}`;
     const a2 = byAreaLabel.get(k);
-    if (a2) a2.push(p);
-    else byAreaLabel.set(k, [p]);
+    if (a2) {
+      a2.push(p);
+    } else {
+      byAreaLabel.set(k, [p]);
+    }
   }
   const globalInv = invertAffine(globalTransform);
   const subInversions = [...subTransforms].map(([area, t]) => ({ area, inv: invertAffine(t) }));
@@ -694,15 +754,21 @@ function matchMarkersWithSubTransforms({
     for (const labelId of liveLabels) {
       for (const h of byLabel.get(labelId)) {
         const d = Math.hypot(h.x_pos - gProj.lng, h.y_pos - gProj.lat);
-        if (d <= maxDistance && (seen.get(h.id) ?? Infinity) > d) seen.set(h.id, d);
+        if (d <= maxDistance && (seen.get(h.id) ?? Infinity) > d) {
+          seen.set(h.id, d);
+        }
       }
       for (const { area, inv } of subInversions) {
         const bucket = byAreaLabel.get(`${area}|${labelId}`);
-        if (!bucket) continue;
+        if (!bucket) {
+          continue;
+        }
         const proj = applyAffine(inv, m.lng, m.lat);
         for (const h of bucket) {
           const d = Math.hypot(h.x_pos - proj.lng, h.y_pos - proj.lat);
-          if (d <= maxDistance && (seen.get(h.id) ?? Infinity) > d) seen.set(h.id, d);
+          if (d <= maxDistance && (seen.get(h.id) ?? Infinity) > d) {
+            seen.set(h.id, d);
+          }
         }
       }
     }
@@ -723,7 +789,9 @@ function matchMarkersWithSubTransforms({
   const takenHoyo = new Set();
   const matchedMarkers = new Set();
   for (const c of allCandidates) {
-    if (takenHoyo.has(c.hoyoId) || matchedMarkers.has(c.marker.id)) continue;
+    if (takenHoyo.has(c.hoyoId) || matchedMarkers.has(c.marker.id)) {
+      continue;
+    }
     matches[c.hoyoId] = [c.marker.id, c.marker.type];
     takenHoyo.add(c.hoyoId);
     matchedMarkers.add(c.marker.id);
@@ -735,8 +803,12 @@ function matchMarkersWithSubTransforms({
     reason: 'no_hoyo_label',
   }));
   for (const m of appsampleMarkers) {
-    if (matchedMarkers.has(m.id)) continue;
-    if (noHoyoLabel.includes(m)) continue;
+    if (matchedMarkers.has(m.id)) {
+      continue;
+    }
+    if (noHoyoLabel.includes(m)) {
+      continue;
+    }
     const cands = candidatesByMarker.get(m.id) ?? [];
     if (cands.length === 0) {
       unmatched.push({ appsample_id: m.id, type: m.type, reason: 'no_candidate_in_range' });
@@ -779,7 +851,9 @@ function dumpUnmatched(
   const groupOf = (id) => labelNames.get(id)?.parent ?? '?';
   const appsById = new Map(appsampleMarkers.map((m) => [m.id, m]));
   const reverseMatches = new Map(); // hoyoId -> matched appsample id
-  for (const [hid, [aid]] of Object.entries(matches)) reverseMatches.set(Number(hid), aid);
+  for (const [hid, [aid]] of Object.entries(matches)) {
+    reverseMatches.set(Number(hid), aid);
+  }
 
   // After filtering at input, every unmatched here already supports comments — but
   // recompute defensively so the diagnostic stays honest if filtering is bypassed.
@@ -795,7 +869,9 @@ function dumpUnmatched(
 
   const byReason = { no_hoyo_label: [], hoyo_already_taken: [], no_candidate_in_range: [] };
   for (const u of annotated) {
-    if (!u._supportsComments) continue; // skip — these are losses we don't care about
+    if (!u._supportsComments) {
+      continue;
+    } // skip — these are losses we don't care about
     (byReason[u.reason] ??= []).push(u);
   }
 
@@ -840,8 +916,11 @@ function dumpUnmatched(
   const buckets = new Map();
   for (const p of hoyoPoints) {
     const arr = buckets.get(p.label_id);
-    if (arr) arr.push(p);
-    else buckets.set(p.label_id, [p]);
+    if (arr) {
+      arr.push(p);
+    } else {
+      buckets.set(p.label_id, [p]);
+    }
   }
   // Group by parent → category for readability.
   const byCategoryParent = new Map();
@@ -885,7 +964,9 @@ function dumpUnmatched(
 
 function summarize(hoyo, apps, matches, unmatched) {
   const reasons = {};
-  for (const u of unmatched) reasons[u.reason] = (reasons[u.reason] ?? 0) + 1;
+  for (const u of unmatched) {
+    reasons[u.reason] = (reasons[u.reason] ?? 0) + 1;
+  }
   return {
     hoyo_count: hoyo.length,
     appsample_count: apps.length,

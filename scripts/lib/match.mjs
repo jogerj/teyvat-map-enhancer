@@ -1,7 +1,9 @@
 import { applyAffine, invertAffine } from './transform.mjs';
 
 export function typeNumber(type) {
-  if (typeof type !== 'string' || !type.startsWith('o')) return null;
+  if (typeof type !== 'string' || !type.startsWith('o')) {
+    return null;
+  }
   const n = Number(type.slice(1));
   return Number.isFinite(n) ? n : null;
 }
@@ -10,8 +12,11 @@ export function bucketByLabel(points) {
   const m = new Map();
   for (const p of points) {
     const arr = m.get(p.label_id);
-    if (arr) arr.push(p);
-    else m.set(p.label_id, [p]);
+    if (arr) {
+      arr.push(p);
+    } else {
+      m.set(p.label_id, [p]);
+    }
   }
   return m;
 }
@@ -51,11 +56,15 @@ export function matchMarkers({ transform, hoyoPoints, appsampleMarkers, maxDista
     let best = null;
     for (const h of buckets.get(labelId)) {
       const d = Math.hypot(h.x_pos - ax, h.y_pos - ay);
-      if (d <= maxDistance && (!best || d < best.d)) best = { h, d };
+      if (d <= maxDistance && (!best || d < best.d)) {
+        best = { h, d };
+      }
     }
-    if (!best)
+    if (!best) {
       unmatched.push({ appsample_id: m.id, type: m.type, reason: 'no_candidate_in_range' });
-    else candidates.push({ marker: m, hoyoId: best.h.id, distance: best.d });
+    } else {
+      candidates.push({ marker: m, hoyoId: best.h.id, distance: best.d });
+    }
   }
 
   // Greedy assignment: sort by distance asc, take if hoyoId still free.

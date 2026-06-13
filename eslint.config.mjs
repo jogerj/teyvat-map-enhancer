@@ -103,4 +103,10 @@ export default [
   },
 
   prettier,
+
+  {
+    rules: {
+      curly: ['error', 'all'],
+    },
+  },
 ];

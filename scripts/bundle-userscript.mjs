@@ -56,7 +56,9 @@ function stripModuleSyntax(src) {
  * Indent every non-empty line of `src` by `indent`.
  */
 function indentBlock(src, indent) {
-  if (!indent) return src;
+  if (!indent) {
+    return src;
+  }
   return src
     .split('\n')
     .map((line) => (line.length === 0 ? line : indent + line))

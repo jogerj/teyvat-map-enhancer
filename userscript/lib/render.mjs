@@ -16,11 +16,15 @@ export function renderPanel(host, state) {
   if (appsampleId != null && type) {
     host.appendChild(headingLinkEl({ appsampleId, type, mid: mid ?? 2, count }));
   }
-  if (error) host.appendChild(errorPill(onRetry));
-  else if (!comments || comments.length === 0) host.appendChild(emptyPill());
-  else {
+  if (error) {
+    host.appendChild(errorPill(onRetry));
+  } else if (!comments || comments.length === 0) {
+    host.appendChild(emptyPill());
+  } else {
     const sorted = [...comments].sort((a, b) => (b.vote ?? 0) - (a.vote ?? 0));
-    for (const c of sorted) host.appendChild(commentEl(c));
+    for (const c of sorted) {
+      host.appendChild(commentEl(c));
+    }
   }
 }
 
@@ -65,7 +69,9 @@ function commentEl(c) {
 }
 
 function formatTime(iso) {
-  if (!iso) return '';
+  if (!iso) {
+    return '';
+  }
   try {
     return new Date(iso).toLocaleDateString();
   } catch {
@@ -107,7 +113,9 @@ export function renderComments(host, comments) {
   heading.textContent = `Community notes (${comments.length})`;
   wrap.appendChild(heading);
   const sorted = [...comments].sort((a, b) => (b.vote ?? 0) - (a.vote ?? 0));
-  for (const c of sorted) wrap.appendChild(commentEl(c));
+  for (const c of sorted) {
+    wrap.appendChild(commentEl(c));
+  }
   host.appendChild(wrap);
 }
 

@@ -24,7 +24,9 @@ export async function fetchAppsampleMarkers() {
 
 async function fetchJson(url) {
   const res = await fetch(url);
-  if (!res.ok) throw new Error(`HTTP ${res.status}`);
+  if (!res.ok) {
+    throw new Error(`HTTP ${res.status}`);
+  }
   return res.json();
 }
 
@@ -32,7 +34,9 @@ function decode(payload) {
   const headers = payload.headers ?? ['id', 'type', 'mid', 'level', 'lng', 'lat', 'meta'];
   return (payload.data ?? []).map((row) => {
     const obj = {};
-    for (let i = 0; i < headers.length; i++) obj[headers[i]] = row[i];
+    for (let i = 0; i < headers.length; i++) {
+      obj[headers[i]] = row[i];
+    }
     return obj;
   });
 }

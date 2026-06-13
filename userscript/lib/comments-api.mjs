@@ -17,12 +17,16 @@ export async function fetchComments({ type, appsampleId, page = 1, pageSize = 50
   for (let attempt = 0; attempt < 2; attempt++) {
     try {
       const res = await fetch(url);
-      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      if (!res.ok) {
+        throw new Error(`HTTP ${res.status}`);
+      }
       const body = await res.json();
       return body?.data?.comments ?? [];
     } catch (err) {
       lastErr = err;
-      if (attempt === 0) await new Promise((r) => setTimeout(r, 1000));
+      if (attempt === 0) {
+        await new Promise((r) => setTimeout(r, 1000));
+      }
     }
   }
   throw lastErr;

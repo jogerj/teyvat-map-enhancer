@@ -24,7 +24,9 @@ const bundle = 'userscript/teyvat-map-enhancer.user.js';
 
 function run(cmd, args, opts = {}) {
   const res = spawnSync(cmd, args, { cwd: repoRoot, stdio: 'inherit', ...opts });
-  if (res.status !== 0) process.exit(res.status ?? 1);
+  if (res.status !== 0) {
+    process.exit(res.status ?? 1);
+  }
 }
 
 // 1. Rebuild the bundle.

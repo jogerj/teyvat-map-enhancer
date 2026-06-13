@@ -4,7 +4,9 @@
  * @returns {{a:number,b:number,c:number,d:number,tx:number,ty:number}}
  */
 export function fitAffine(pairs) {
-  if (pairs.length < 3) throw new Error('fitAffine: need at least 3 pairs');
+  if (pairs.length < 3) {
+    throw new Error('fitAffine: need at least 3 pairs');
+  }
   // Solve [x y 1] · [a b tx]^T = lng    (and similarly for lat → c d ty)
   // via normal equations (A^T A)·p = A^T b
   const s_1 = pairs.length;
@@ -83,7 +85,9 @@ function solve3(M, rhs) {
 
   // det(M) = first row · its cofactor row
   const det = m00 * c00 + m01 * c01 + m02 * c02;
-  if (Math.abs(det) < 1e-12) throw new Error('solve3: singular 3×3 system (degenerate input?)');
+  if (Math.abs(det) < 1e-12) {
+    throw new Error('solve3: singular 3×3 system (degenerate input?)');
+  }
 
   // adj(M) is the *transpose* of the cofactor matrix, so column-j of adj is
   // row-j of cofactors. p = adj(M) · rhs / det.
@@ -100,7 +104,9 @@ export function applyAffine(t, x, y) {
 
 export function invertAffine(t) {
   const det = t.a * t.d - t.b * t.c;
-  if (Math.abs(det) < 1e-18) throw new Error('invertAffine: transform is singular');
+  if (Math.abs(det) < 1e-18) {
+    throw new Error('invertAffine: transform is singular');
+  }
   return {
     a: t.d / det,
     b: -t.b / det,
