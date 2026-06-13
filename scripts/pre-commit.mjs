@@ -49,5 +49,17 @@ if (filesToFormat.length > 0) {
   run(process.execPath, [prettierBin, '--write', '--ignore-unknown', ...filesToFormat]);
 }
 
-// 3. Re-stage anything the bundler or prettier may have rewritten.
+// 3. Lint staged JS/MJS sources with auto-fix. The generated bundle is
+//    excluded — ESLint ignores it (it's built from the linted sources). A
+//    non-auto-fixable error here aborts the commit, same as CI would.
+const filesToLint = staged.filter(
+  (p) => /\.(mjs|cjs|js)$/.test(p) && p !== bundle && existsSync(resolve(repoRoot, p))
+);
+
+if (filesToLint.length > 0) {
+  const eslintBin = resolve(repoRoot, 'node_modules/eslint/bin/eslint.js');
+  run(process.execPath, [eslintBin, '--fix', '--no-warn-ignored', ...filesToLint]);
+}
+
+// 4. Re-stage anything the bundler, prettier, or eslint may have rewritten.
 run('git', ['add', ...filesToFormat]);

@@ -47,10 +47,28 @@ jobs:
       - name: Prettier check
         run: pnpm run format:check
 
+  lint:
+    name: ESLint
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v6
+      - name: Set up pnpm
+        uses: pnpm/action-setup@v6
+      - name: Set up Node.js
+        uses: actions/setup-node@v6
+        with:
+          node-version-file: .node-version
+          cache: pnpm
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+      - name: ESLint
+        run: pnpm run lint
+
   test:
     name: Tests + bundle verify
     runs-on: ubuntu-latest
-    needs: [commitlint, format]
+    needs: [commitlint, format, lint]
     steps:
       - name: Checkout
         uses: actions/checkout@v6
