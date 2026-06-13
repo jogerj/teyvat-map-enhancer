@@ -24,6 +24,12 @@ The official HoYoLab map and appsample's map cover the same Teyvat geography but
 
 All endpoints are CORS-permissive — no auth, no proxy.
 
+### Coverage and quirks
+
+- **~99.9% of HoYoLab points are matched** to an appsample comment thread on the main Teyvat map. The remaining gap is genuine data-shape differences between the two systems — for example, ~12 Anemoculi that appsample is missing entirely, plus a handful of duplicated or missing markers on either side that no amount of geometry can reconcile.
+- **Inazuma and the Easy Breeze Holiday Resort area are handled with their own affine transforms.** appsample doesn't preserve the geographic distance between those island regions and the mainland, so a single global transform misses them. Each region gets its own fit derived from the markers in that area.
+- **Markers around Nameless Island are intentionally ignored.** Their positions on appsample don't line up with HoYoLab's geometry at all — no consistent transform lands them correctly — so the region is skipped rather than mis-matched.
+
 ## Troubleshooting
 
 - **First popup is slow / shows "Building marker index…"** — the cold build is running. Wait. Subsequent visits use the cache and are instant.
