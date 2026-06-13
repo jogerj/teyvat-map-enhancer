@@ -30,4 +30,4 @@
 # "languages" pie chart. Edits to the source template + libs are what we
 # want credited; the bundled userscript is a derivative.
 userscript/teyvat-map-enhancer.user.js  linguist-generated=true
-package-lock.json                       linguist-generated=true
+pnpm-lock.yaml                          linguist-generated=true

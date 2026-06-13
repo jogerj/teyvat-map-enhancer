@@ -38,17 +38,17 @@ All endpoints are CORS-permissive — no auth, no proxy.
 
 ## Development
 
-Prerequisites: **Node 24**. The `.node-version` file is picked up by `nvm`, `fnm`, `asdf`, and Volta.
+Prerequisites: **Node 24** and **pnpm 10** (pinned via the `packageManager` field in `package.json` — enable [Corepack](https://nodejs.org/api/corepack.html) with `corepack enable` and it'll pick up the right version automatically). The `.node-version` file is picked up by `nvm`, `fnm`, `asdf`, and Volta.
 
 ```sh
-npm ci          # install
-npm test        # run the test suite (vitest, jsdom)
+pnpm install    # install
+pnpm test       # run the test suite (vitest, jsdom)
 ```
 
 The shipped userscript is a **generated artifact**. Edit `userscript/template.user.js` and the lib modules under `scripts/lib/` and `userscript/lib/`, then:
 
 ```sh
-npm run build:userscript    # regenerate userscript/teyvat-map-enhancer.user.js
+pnpm run build:userscript   # regenerate userscript/teyvat-map-enhancer.user.js
 ```
 
 CI verifies the artifact stays in sync (`git diff --exit-code` after rebuild).
@@ -56,9 +56,9 @@ CI verifies the artifact stays in sync (`git diff --exit-code` after rebuild).
 ### Other commands
 
 ```sh
-npm run build           # offline: writes data/match-table.json for algorithm debugging
-npm run format          # prettier --write .
-npm run format:check    # prettier --check . (also runs in CI)
+pnpm run build           # offline: writes data/match-table.json for algorithm debugging
+pnpm run format          # prettier --write .
+pnpm run format:check    # prettier --check . (also runs in CI)
 ```
 
 See [AGENTS.md](AGENTS.md) for the architecture, matching algorithm, and conventions.

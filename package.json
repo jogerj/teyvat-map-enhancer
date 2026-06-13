@@ -7,6 +7,7 @@
   "engines": {
     "node": ">=20"
   },
+  "packageManager": "pnpm@11.1.1",
   "repository": {
     "type": "git",
     "url": "https://github.com/jogerj/teyvat-map-enhancer.git"
@@ -17,15 +18,15 @@
     "test:watch": "vitest",
     "build": "node scripts/build-match-table.mjs",
     "build:userscript": "node scripts/bundle-userscript.mjs",
-    "serve": "npx --yes http-server data -p 8123 --cors -c-1",
+    "serve": "pnpm dlx http-server data -p 8123 --cors -c-1",
     "format": "prettier --write .",
     "format:check": "prettier --check ."
   },
   "devDependencies": {
     "@commitlint/cli": "^21.0.0",
     "@commitlint/config-conventional": "^21.0.0",
-    "jsdom": "^25.0.0",
+    "jsdom": "^29.1.1",
     "prettier": "^3.8.3",
-    "vitest": "^2.1.0"
+    "vitest": "^4.1.6"
   }
 }

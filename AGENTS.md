@@ -31,7 +31,7 @@ A Tampermonkey/Violentmonkey userscript that injects appsample.com community com
 ├── tests/                         Vitest tests for every lib module.
 ├── .github/workflows/             CI: commitlint, prettier, tests + bundle
 │                                    verify, release-please.
-├── data/                          Gitignored. `npm run build` writes the
+├── data/                          Gitignored. `pnpm run build` writes the
 │                                    Node-side match table here for diffing.
 ├── .prettierrc.json               printWidth 100, single quotes, es5 commas.
 ├── .node-version                  24 — picked up by nvm/fnm/asdf/volta.
@@ -47,13 +47,13 @@ userscript/template.user.js
     + scripts/lib/{transform,match,fetchHoyolab,fetchAppsample}.mjs
     + userscript/lib/{comments-api,render}.mjs
             │
-            ▼  npm run build:userscript
+            ▼  pnpm run build:userscript
 userscript/teyvat-map-enhancer.user.js
 ```
 
-Each lib module is unit-tested with vitest. The bundler (`scripts/bundle-userscript.mjs`) reads the template, replaces each `// {{ INJECT <path> }}` marker with that file's contents (stripping `import`/`export` keywords), and runs prettier on the result. CI runs `npm run build:userscript` followed by `git diff --exit-code` so anyone touching a lib module or the template without rebuilding gets a red check.
+Each lib module is unit-tested with vitest. The bundler (`scripts/bundle-userscript.mjs`) reads the template, replaces each `// {{ INJECT <path> }}` marker with that file's contents (stripping `import`/`export` keywords), and runs prettier on the result. CI runs `pnpm run build:userscript` followed by `git diff --exit-code` so anyone touching a lib module or the template without rebuilding gets a red check.
 
-**Always run `npm run build:userscript` after editing the template or any bundled lib module.** Otherwise the committed artifact drifts and CI fails.
+**Always run `pnpm run build:userscript` after editing the template or any bundled lib module.** Otherwise the committed artifact drifts and CI fails.
 
 ## Algorithm overview
 
@@ -94,8 +94,8 @@ The build is coalesced via a shared `buildInFlight` promise so concurrent calls 
 ## Testing
 
 ```sh
-npm test            # vitest run
-npm run test:watch  # watch mode
+pnpm test            # vitest run
+pnpm run test:watch  # watch mode
 ```
 
 Six test files, 31 tests:
@@ -111,13 +111,13 @@ The bundler tests the **same** modules that get inlined into the shipped userscr
 ## Conventions
 
 - **Conventional Commits.** `feat`, `fix`, `refactor`, `docs`, `chore`, `ci`, `build`, `test`, `style`, `perf`, `revert`, plus `tune` (historical). Subject case not enforced. Commitlint runs on every PR / push.
-- **Prettier** for formatting. `npm run format:check` runs in CI.
+- **Prettier** for formatting. `pnpm run format:check` runs in CI.
 - **release-please** bumps `@version` in both `userscript/template.user.js` and `userscript/teyvat-map-enhancer.user.js` (both files carry the `// x-release-please-version` annotation). The release workflow uploads the artifact as a GitHub Release asset, which is what the userscript's `@updateURL` / `@downloadURL` point to.
 - **`.git-blame-ignore-revs`** masks the one mechanical reformat commit. GitHub honours this automatically; locally run `git config blame.ignoreRevsFile .git-blame-ignore-revs` once.
 
 ## Gotchas to remember
 
-- **The userscript is generated.** Never edit `userscript/teyvat-map-enhancer.user.js` directly — your edits will be overwritten the next time someone runs `npm run build:userscript`. Edit `template.user.js` and the lib modules.
+- **The userscript is generated.** Never edit `userscript/teyvat-map-enhancer.user.js` directly — your edits will be overwritten the next time someone runs `pnpm run build:userscript`. Edit `template.user.js` and the lib modules.
 - **Constants must not be redeclared.** The lib modules carry their own endpoint constants (`HOYO_HOST`, `APPSAMPLE_PRIMARY`, `COMMENTS_HOST`, `APPSAMPLE_CDN`, `APPSAMPLE_MAP`). The template doesn't redefine them.
 - **The bundler resolves cross-module references by injection order**, not by a module graph. `transform.mjs` must be injected before `match.mjs` because `match.mjs` uses `applyAffine` and `invertAffine`. Don't reorder injects unless you understand the deps.
 - **Leaflet popup quirk.** Leaflet keeps the same `.leaflet-popup` DOM element across opens and just resets its content on re-click. A naive `MutationObserver` on body for `.leaflet-popup` additions misses re-opens entirely. We instead hook `L.Popup.prototype.onAdd`, which fires on every open and re-open.
@@ -128,13 +128,15 @@ The bundler tests the **same** modules that get inlined into the shipped userscr
 
 ## Quick command reference
 
+This project uses **pnpm** (pinned via the `packageManager` field in `package.json`). Enable Corepack (`corepack enable`) and your shell will pick up the right pnpm version automatically.
+
 ```sh
-npm ci                       # clean install
-npm test                     # vitest
-npm run build                # data/match-table.json (offline debug)
-npm run build:userscript     # regenerate the shipped userscript artifact
-npm run format               # prettier --write .
-npm run format:check         # prettier --check .
+pnpm install                  # install
+pnpm test                     # vitest
+pnpm run build                # data/match-table.json (offline debug)
+pnpm run build:userscript     # regenerate the shipped userscript artifact
+pnpm run format               # prettier --write .
+pnpm run format:check         # prettier --check .
 ```
 
 ## CI checklist
@@ -142,5 +144,5 @@ npm run format:check         # prettier --check .
 A PR has to be green on all three jobs in `.github/workflows/ci.yml`:
 
 1. **commitlint** — every commit on the PR follows the convention.
-2. **format** — `npm run format:check` passes.
-3. **test** — `npm test` passes, the userscript bundle is up to date.
+2. **format** — `pnpm run format:check` passes.
+3. **test** — `pnpm test` passes, the userscript bundle is up to date.
