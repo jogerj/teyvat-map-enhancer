@@ -6,6 +6,7 @@
 // @description  Surface appsample.com community comments inside the official HoYoLab Genshin Impact map popups.
 // @author       jogerj
 // @license      MIT
+// @icon         https://act.hoyolab.com/ys/app/interactive-map/mapicon.png
 // @match        https://act.hoyolab.com/ys/app/interactive-map/*
 // @grant        none
 // @run-at       document-idle
