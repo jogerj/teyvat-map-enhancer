@@ -44,11 +44,10 @@
   //   - COMMENTS_HOST                      → userscript/lib/comments-api.mjs
   //   - APPSAMPLE_CDN / APPSAMPLE_MAP      → userscript/lib/render.mjs
 
-  // HoYoLab uses Leaflet. `.leaflet-popup` is the stable outer wrapper; the
-  // inner `.map-popup` is the render target.
-  const POPUP_SELECTOR = '.leaflet-popup';
-  // URL pattern of the XHR HoYoLab fires when a marker is clicked.
-  const POINT_INFO_PATH = /\/map_user\/ys_obc\/v\d+\/map\/point\/info(?:\?|$)/;
+  // HoYoLab uses Leaflet. We hook into L.Popup.prototype.onAdd to learn when a
+  // popup opens and read the clicked point id from the popup's `_source` (the
+  // marker layer HoYoLab attached `.pointId` to). `.map-popup` inside the
+  // popup wrapper is the render target.
 
   // ---- Cache ----------------------------------------------------------
   const CACHE_KEY = 'teyvat-map-enhancer/match-table-v1';
@@ -102,8 +101,6 @@
   // ---- State ----------------------------------------------------------
   let matchTable = null;
   let buildInFlight = null;
-  let lastClickedMarker = null;
-  const markerToPointId = new WeakMap();
   // Track popup hosts showing the "building" pill so we can promote them to
   // real renders once the first build resolves.
   const pendingPopupHosts = new Set();
@@ -875,83 +872,48 @@
     return result;
   }
 
-  // ---- Point id extractor (bundled from userscript/lib/point-id.mjs) --
-  // === bundled from userscript/lib/point-id.mjs ===
-  /**
-   * Extract a HoYoLab point id from a request URL.
-   *
-   * HoYoLab's interactive map fires `GET .../v<N>/map/point/info?point_id=N&...`
-   * exactly once when a marker is clicked, just before the popup renders. Hooking
-   * XMLHttpRequest.open and feeding every URL through this function is the most
-   * stable way to learn which point is opening — `.map-popup` carries no inline
-   * id (verified live 2026-05-10).
-   *
-   * The path matcher allows v1/v2/v3 etc. in case hoyo bumps the API version.
-   * Other endpoints that may also carry a `point_id` query parameter (notably
-   * `/point/list`) are explicitly excluded — only `/point/info` corresponds to
-   * a popup opening.
-   *
-   * @param {string|null|undefined} url
-   * @returns {number|null}
-   */
-  function extractPointIdFromUrl(url) {
-    if (typeof url !== 'string' || !url) return null;
-    if (!/\/map_user\/ys_obc\/v\d+\/map\/point\/info(?:\?|$)/.test(url)) return null;
-    const m = url.match(/[?&]point_id=(\d+)(?:&|$)/);
-    return m ? Number(m[1]) : null;
-  }
-  function installClickTracker() {
-    document.addEventListener(
-      'click',
-      (e) => {
-        const marker = e.target?.closest?.('.leaflet-marker-icon');
-        if (!marker) return;
-        lastClickedMarker = marker;
-        triggerRender();
-      },
-      true
-    );
-  }
-
-  function installXhrHook() {
-    const origOpen = XMLHttpRequest.prototype.open;
-    XMLHttpRequest.prototype.open = function (method, url) {
-      try {
-        const pid = extractPointIdFromUrl(typeof url === 'string' ? url : url?.toString?.());
-        if (pid != null) {
-          if (lastClickedMarker) markerToPointId.set(lastClickedMarker, pid);
-          triggerRender(pid);
-        }
-      } catch (e) {
-        /* never break the original call */
-      }
-      return origOpen.apply(this, arguments);
-    };
-  }
-
-  function triggerRender(freshPid = null, attempt = 0) {
-    setTimeout(() => {
-      const popup = document.querySelector(POPUP_SELECTOR);
-      if (!popup) {
-        if (attempt < 5) triggerRender(freshPid, attempt + 1);
-        return;
-      }
-      const pid = freshPid ?? (lastClickedMarker ? markerToPointId.get(lastClickedMarker) : null);
-      if (!matchTable) {
-        // Cold build still running. Show a "Building marker index…" pill and
-        // remember this popup host so we can promote it when the build finishes.
-        const host = ensureHost(popup);
-        host.innerHTML = '<div class="appsample-pill">Building marker index…</div>';
-        pendingPopupHosts.add({ popup, hoyoId: pid });
-      } else if (pid != null) {
-        renderForPoint(popup, pid);
+  // ---- Popup hook -----------------------------------------------------
+  // HoYoLab attaches `.pointId` to every Leaflet marker layer. When a marker
+  // (DOM or canvas-rendered) is clicked, Leaflet opens a popup whose `_source`
+  // points back at that marker layer. Monkey-patching L.Popup.prototype.onAdd
+  // catches *every* popup open, including re-opens of the same marker (the
+  // earlier click+XHR approach missed canvas markers entirely and re-opens of
+  // any marker because HoYoLab caches /point/info responses in memory).
+  function installPopupHook(attempt = 0) {
+    if (typeof L === 'undefined' || !L.Popup || !L.Popup.prototype) {
+      if (attempt < 60) {
+        setTimeout(() => installPopupHook(attempt + 1), 500);
       } else {
-        const host = ensureHost(popup);
-        if (host.children.length === 0) {
-          host.innerHTML = '<div class="appsample-pill">Loading…</div>';
-        }
+        WARN('Leaflet not on window after 30s — overlay disabled');
       }
-    }, 50);
+      return;
+    }
+    const origOnAdd = L.Popup.prototype.onAdd;
+    L.Popup.prototype.onAdd = function (map) {
+      const result = origOnAdd.apply(this, arguments);
+      try {
+        const pointId = this._source?.pointId;
+        if (pointId == null) return result;
+        const popupRef = this;
+        // Defer to next frame so Leaflet has appended `.leaflet-popup` to the
+        // DOM and HoYoLab has populated `.map-popup__content`.
+        requestAnimationFrame(() => {
+          const popup = popupRef.getElement?.();
+          if (!popup) return;
+          if (!matchTable) {
+            const host = ensureHost(popup);
+            host.innerHTML = '<div class="appsample-pill">Building marker index…</div>';
+            pendingPopupHosts.add({ popup, hoyoId: pointId });
+          } else {
+            renderForPoint(popup, pointId);
+          }
+        });
+      } catch (e) {
+        WARN('popup hook error:', e);
+      }
+      return result;
+    };
+    LOG('popup hook installed (L.Popup.onAdd)');
   }
 
   // Re-render anything that was waiting on the cold build.
@@ -959,16 +921,7 @@
     for (const entry of pendingPopupHosts) {
       const { popup, hoyoId } = entry;
       if (!popup.isConnected) continue;
-      if (hoyoId != null) {
-        renderForPoint(popup, hoyoId);
-      } else {
-        // No point_id yet — leave the popup in its current state; the next
-        // XHR or click on this marker will drive a real render.
-        const host = ensureHost(popup);
-        if (host.querySelector('.appsample-pill')) {
-          host.innerHTML = '<div class="appsample-pill">Loading…</div>';
-        }
-      }
+      if (hoyoId != null) renderForPoint(popup, hoyoId);
     }
     pendingPopupHosts.clear();
   }
@@ -1161,15 +1114,34 @@
     }
   }
 
+  // HoYoLab's popup body is a Vue component — opening or re-opening a marker
+  // triggers several rm/add cycles on `.map-popup` and its descendants within
+  // a few milliseconds. If we mount `.appsample-host` as a child of
+  // `.map-popup__content`, any of those cycles can tear it out (and our
+  // already-rendered comments with it). Solution: keep ONE host element per
+  // popup wrapper in a WeakMap, and install a MutationObserver that re-parents
+  // it into the live `.map-popup__content` whenever HoYoLab's render runs.
+  const popupHosts = new WeakMap();
+
   function ensureHost(popup) {
-    const target =
-      popup.querySelector('.map-popup__content') || popup.querySelector('.map-popup') || popup;
-    let host = target.querySelector(':scope > .appsample-host');
+    let host = popupHosts.get(popup);
     if (!host) {
       host = document.createElement('div');
       host.className = 'appsample-host';
-      target.appendChild(host);
+      popupHosts.set(popup, host);
+      const reattach = () => {
+        const target = popup.querySelector('.map-popup__content');
+        if (target && host.parentElement !== target) target.appendChild(host);
+      };
+      // Watch for any DOM change inside the popup wrapper (HoYoLab's Vue
+      // re-renders show up as childList mutations on `.leaflet-popup-content`
+      // and its descendants). On every mutation, make sure our host is still
+      // mounted in the live `.map-popup__content`.
+      const observer = new MutationObserver(reattach);
+      observer.observe(popup, { childList: true, subtree: true });
     }
+    const target = popup.querySelector('.map-popup__content');
+    if (target && host.parentElement !== target) target.appendChild(host);
     return host;
   }
 
@@ -1194,11 +1166,10 @@
   // ---- Boot -----------------------------------------------------------
   function boot() {
     injectStyles();
-    installClickTracker();
-    installXhrHook();
-    // Don't block boot — kick off the load asynchronously. The click/XHR
-    // hooks will show a "Building marker index…" pill if the user opens a
-    // popup before the build resolves.
+    installPopupHook();
+    // Don't block boot — kick off the load asynchronously. The popup hook
+    // will show a "Building marker index…" pill if the user opens a popup
+    // before the build resolves.
     loadMatchTable()
       .then((table) => {
         if (!table) {

@@ -21,8 +21,8 @@ A Tampermonkey/Violentmonkey userscript that injects appsample.com community com
 │   └── bundle-userscript.mjs       Generates the shipped userscript from the
 │                                     template + lib modules.
 ├── userscript/
-│   ├── lib/                       Browser-only modules: point-id extractor,
-│   │                                comments API client, DOM renderer.
+│   ├── lib/                       Browser-only modules: comments API client
+│   │                                and DOM renderer.
 │   ├── template.user.js            Editable userscript source. Contains
 │   │                                userscript-specific orchestration plus
 │   │                                `// {{ INJECT path }}` markers where lib
@@ -45,7 +45,7 @@ The userscript is a **generated artifact**, not a hand-edited file:
 ```
 userscript/template.user.js
     + scripts/lib/{transform,match,fetchHoyolab,fetchAppsample}.mjs
-    + userscript/lib/{point-id,comments-api,render}.mjs
+    + userscript/lib/{comments-api,render}.mjs
             │
             ▼  npm run build:userscript
 userscript/teyvat-map-enhancer.user.js
@@ -74,12 +74,11 @@ Outcome: **~99.6% match rate on Teyvat** (29,958 / 29,971 comment-supporting mar
 
 ## Runtime overlay
 
-Click → render flow in the userscript:
+Popup → render flow in the userscript:
 
-- `installClickTracker()` — capture-phase listener on every `.leaflet-marker-icon` records `lastClickedMarker` and triggers a render attempt.
-- `installXhrHook()` — monkey-patches `XMLHttpRequest.prototype.open` to grab the `point_id` query param when HoYoLab fires `GET .../v1/map/point/info`. That XHR is the only reliable place to read the clicked point's id (the popup DOM carries no ids); on re-clicks the response is often served from an in-memory cache and the XHR never fires, so we fall back to a `markerToPointId` WeakMap populated by previous clicks.
-- `triggerRender()` — polls briefly for `.leaflet-popup` to appear, then renders into `.map-popup__content` via `ensureHost()`. Polling (rather than `MutationObserver`) because Leaflet **reuses** the popup DOM element and only resets its inner content on re-click — no childList mutation fires for the wrapper.
+- `installPopupHook()` — monkey-patches `L.Popup.prototype.onAdd`. Every time HoYoLab opens a popup, the patched method reads `this._source.pointId` (HoYoLab attaches `.pointId` to every Leaflet marker layer it creates) and schedules a render on the next animation frame. This covers DOM markers, canvas-rendered markers, and re-opens of the same marker — the earlier click-listener + XHR approach missed canvas markers entirely (HoYoLab renders most markers onto a `canvas.leaflet-canvas-icon-layer`, no per-marker DOM nodes) and missed re-opens of any marker (HoYoLab caches `/point/info` responses in memory, so the XHR doesn't re-fire).
 - `renderForPoint(popup, hoyoId)` — looks up the match in the cached table, fetches the comments thread, and renders the panel (heading link + comment cards, or empty/error pill).
+- `pendingPopupHosts` — Set of `{popup, hoyoId}` shown a "Building marker index…" pill during the cold build. `flushPendingPopups()` promotes them to real renders once the first build resolves.
 
 ## Caching
 
@@ -99,12 +98,11 @@ npm test            # vitest run
 npm run test:watch  # watch mode
 ```
 
-Seven test files, 38 tests:
+Six test files, 31 tests:
 
 - `tests/transform.test.mjs` — `fitAffine` recovery, `applyAffine`, `residuals`.
 - `tests/match.test.mjs` — `typeNumber`, `bucketByLabel`, `matchMarkers` (greedy, label filtering, threshold).
 - `tests/fetchHoyolab.test.mjs`, `tests/fetchAppsample.test.mjs` — fetcher happy path + error cases (mocked fetch).
-- `tests/point-id.test.mjs` — URL pattern matcher.
 - `tests/comments-api.test.mjs` — request URL shape + single retry behaviour.
 - `tests/render.test.mjs` — jsdom rendering of comments / empty pill / error pill / heading link.
 
@@ -122,9 +120,11 @@ The bundler tests the **same** modules that get inlined into the shipped userscr
 - **The userscript is generated.** Never edit `userscript/teyvat-map-enhancer.user.js` directly — your edits will be overwritten the next time someone runs `npm run build:userscript`. Edit `template.user.js` and the lib modules.
 - **Constants must not be redeclared.** The lib modules carry their own endpoint constants (`HOYO_HOST`, `APPSAMPLE_PRIMARY`, `COMMENTS_HOST`, `APPSAMPLE_CDN`, `APPSAMPLE_MAP`). The template doesn't redefine them.
 - **The bundler resolves cross-module references by injection order**, not by a module graph. `transform.mjs` must be injected before `match.mjs` because `match.mjs` uses `applyAffine` and `invertAffine`. Don't reorder injects unless you understand the deps.
-- **Leaflet popup quirk.** Leaflet keeps the same `.leaflet-popup` DOM element across opens and just resets its content on re-click. A naive `MutationObserver` on body for `.leaflet-popup` additions misses re-opens entirely. Drive renders from clicks instead.
+- **Leaflet popup quirk.** Leaflet keeps the same `.leaflet-popup` DOM element across opens and just resets its content on re-click. A naive `MutationObserver` on body for `.leaflet-popup` additions misses re-opens entirely. We instead hook `L.Popup.prototype.onAdd`, which fires on every open and re-open.
+- **HoYoLab's popup body is a Vue component that thrashes on (re-)open.** Opening or re-opening a popup triggers several rm/add cycles on `.map-popup` and its descendants within the first ~40 ms (HoYoLab's Vue render runs after onAdd, then again when more data arrives). If you mount the overlay host as a child of `.map-popup__content`, any of those cycles can tear it out along with your rendered comments. `ensureHost` therefore keeps one host node per popup wrapper in a `WeakMap` and installs a `MutationObserver` on the popup that re-parents the host into the live `.map-popup__content` whenever it changes.
+- **Canvas vs DOM markers.** HoYoLab renders the bulk of map markers onto a single `canvas.leaflet-canvas-icon-layer` — there are no per-marker `.leaflet-marker-icon` DOM nodes for those. A capture-phase click listener on `.leaflet-marker-icon` would miss them entirely. The popup hook works because every marker layer (DOM or canvas) ends up as the popup's `_source` when opened.
+- **HoYoLab caches `/point/info` in memory.** First click of a given marker fires `GET .../v1/map/point/info?point_id=…`; subsequent re-clicks usually serve from cache and the XHR never re-fires. Reading `pointId` from `popup._source` instead of from an XHR side-effect makes the read reliable across re-opens.
 - **HoYoLab CSS specificity beats ours by default.** Anchors inside the popup get a default cyan from HoYoLab's stylesheet. Our overlay's selectors include `.appsample-host` to win specificity and set the colour explicitly.
-- **First click of a marker fires `/v1/map/point/info`; re-clicks often don't.** HoYoLab caches the response. The `markerToPointId` WeakMap is our fallback.
 
 ## Quick command reference
 
