@@ -115,7 +115,7 @@ The bundler tests the **same** modules that get inlined into the shipped userscr
 
 - **Conventional Commits.** `feat`, `fix`, `refactor`, `docs`, `chore`, `ci`, `build`, `test`, `style`, `perf`, `revert`, plus `tune` (historical). Subject case not enforced. Commitlint runs on every PR / push.
 - **Prettier** for formatting. `pnpm run format:check` runs in CI.
-- **release-please** bumps `@version` in both `userscript/template.user.js` and `userscript/teyvat-map-enhancer.user.js` (both files carry the `// x-release-please-version` annotation). The release workflow uploads the artifact as a GitHub Release asset, which is what the userscript's `@updateURL` / `@downloadURL` point to.
+- **release-please** bumps `@version` in both `userscript/template.user.js` and `userscript/teyvat-map-enhancer.user.js` (both files wrap the `@version` line in an `// x-release-please-start-version` … `// x-release-please-end` block; release-please only rewrites versions on the marker line itself or inside such a block). The release workflow uploads the artifact as a GitHub Release asset, which is what the userscript's `@updateURL` / `@downloadURL` point to.
 - **`.git-blame-ignore-revs`** masks the one mechanical reformat commit. GitHub honours this automatically; locally run `git config blame.ignoreRevsFile .git-blame-ignore-revs` once.
 
 ## Gotchas to remember
