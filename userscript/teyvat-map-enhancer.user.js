@@ -2,7 +2,7 @@
 // @name         Teyvat Map Enhancer
 // @namespace    https://jogerj.com
 // x-release-please-start-version
-// @version      0.1.0
+// @version      0.1.1
 // x-release-please-end
 // @description  Surface appsample.com community comments inside the official HoYoLab Genshin Impact map popups.
 // @author       jogerj
