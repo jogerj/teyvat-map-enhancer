@@ -1,5 +1,17 @@
 # Changelog
 
+## [0.1.1](https://github.com/jogerj/teyvat-map-enhancer/compare/v0.1.0...v0.1.1) (2026-12-06)
+
+
+### Bug Fixes
+
+* **userscript:** let release-please bump [@version](https://github.com/version) ([665f789](https://github.com/jogerj/teyvat-map-enhancer/commit/665f789f5170208a7c8ea593c4d9b896cbeabeae))
+
+
+### Miscellaneous Chores
+
+* release 0.1.1 ([ec1100f](https://github.com/jogerj/teyvat-map-enhancer/commit/ec1100fdc0fde08399e46ff45a3a6d1ff75154e9))
+
 ## [0.1.0](https://github.com/jogerj/teyvat-map-enhancer/compare/v0.1.0...v0.1.0) (2026-06-01)
 
 
